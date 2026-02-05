@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_cart"
+        android:title="🛒 Корзина"
+        app:showAsAction="ifRoom"/>
+
+    <item
+        android:id="@+id/action_orders"
+        android:title="📋 Заказы"
+        app:showAsAction="ifRoom"/>
+
+    <item
+        android:id="@+id/action_profile"
+        android:title="👤 Профиль"
+        app:showAsAction="never"/>
+
+    <item
+        android:id="@+id/action_logout"
+        android:title="🚪 Выйти"
+        app:showAsAction="never"/>
+</menu>
