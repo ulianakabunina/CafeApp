@@ -117,8 +117,8 @@ public class Order {
         return desiredTime;
     }
 
-    public void setDesiredTime(Date desiredTime) {
-        this.desiredTime = desiredTime;
+    public void setDesiredTime(long desiredTime) {
+        this.desiredTime = new Date(desiredTime);
         this.isPreorder = true;
     }
 

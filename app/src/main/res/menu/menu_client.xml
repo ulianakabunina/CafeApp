@@ -4,13 +4,13 @@
 
     <item
         android:id="@+id/action_cart"
-        android:title="🛒 Корзина"
-        app:showAsAction="ifRoom"/>
+        android:title="🛒"
+        app:showAsAction="always"/>
 
     <item
         android:id="@+id/action_orders"
-        android:title="📋 Заказы"
-        app:showAsAction="ifRoom"/>
+        android:title="📋"
+        app:showAsAction="always"/>
 
     <item
         android:id="@+id/action_profile"

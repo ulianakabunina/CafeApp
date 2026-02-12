@@ -33,6 +33,11 @@ public class FirebaseHelper {
         return database.getReference("products");
     }
 
+    // ДОБАВЬ ЭТОТ МЕТОД:
+    public DatabaseReference getMenuRef() {
+        return database.getReference("menu"); // или "products" - как у тебя в базе
+    }
+
     public DatabaseReference getOrdersRef() {
         return database.getReference("orders");
     }
