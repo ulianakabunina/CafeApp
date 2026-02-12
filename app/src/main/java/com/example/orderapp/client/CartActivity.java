@@ -9,29 +9,25 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.orderapp.R;
 import com.example.orderapp.adapter.CartAdapter;
-import com.example.orderapp.model.CartItem;
-import com.example.orderapp.model.Product;
 import com.example.orderapp.model.Order;
+import com.example.orderapp.utils.CartManager;
 import com.example.orderapp.utils.FirebaseHelper;
 import com.example.orderapp.utils.SessionManager;
 import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 
 public class CartActivity extends AppCompatActivity {
 
     private RecyclerView recyclerView;
     private CartAdapter adapter;
-    private List<CartItem> cartItems = new ArrayList<>();
     private TextView tvTotal, tvEmpty;
     private Button btnOrder, btnPreorder;
     private SessionManager sessionManager;
     private FirebaseHelper firebaseHelper;
+    private CartManager cartManager;
     private DatabaseReference ordersRef;
 
     @Override
@@ -41,7 +37,8 @@ public class CartActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
         firebaseHelper = FirebaseHelper.getInstance();
-        ordersRef = FirebaseDatabase.getInstance().getReference("orders");
+        cartManager = CartManager.getInstance(this);
+        ordersRef = firebaseHelper.getOrdersRef();
 
         recyclerView = findViewById(R.id.recyclerView);
         tvTotal = findViewById(R.id.tvTotal);
@@ -58,14 +55,10 @@ public class CartActivity extends AppCompatActivity {
 
     private void setupRecyclerView() {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new CartAdapter(cartItems, new CartAdapter.OnCartChangeListener() {
+        adapter = new CartAdapter(cartManager.getCartItems(), new CartAdapter.OnCartChangeListener() {
             @Override
             public void onQuantityChanged(int position, int newQuantity) {
-                if (newQuantity <= 0) {
-                    cartItems.remove(position);
-                } else {
-                    cartItems.get(position).setQuantity(newQuantity);
-                }
+                cartManager.updateQuantity(position, newQuantity);
                 updateTotal();
                 adapter.notifyDataSetChanged();
                 checkIfEmpty();
@@ -73,7 +66,7 @@ public class CartActivity extends AppCompatActivity {
 
             @Override
             public void onItemRemoved(int position) {
-                cartItems.remove(position);
+                cartManager.removeFromCart(position);
                 updateTotal();
                 adapter.notifyDataSetChanged();
                 checkIfEmpty();
@@ -82,39 +75,24 @@ public class CartActivity extends AppCompatActivity {
         recyclerView.setAdapter(adapter);
     }
 
-    // ============ ЭТОТ МЕТОД НУЖНО ЗАМЕНИТЬ ============
     private void loadCartItems() {
-        cartItems.clear();
-
-        // ТЕСТОВЫЕ ДАННЫЕ - УБЕРИ ПОСЛЕ ТОГО КАК ЗАРАБОТАЕТ ПЕРЕДАЧА КОРЗИНЫ
-        Product testProduct = new Product("Кофе", "Вкусный кофе", 150);
-        testProduct.setId("test1");
-        cartItems.add(new CartItem(testProduct, 2));
-
-        Product testProduct2 = new Product("Бургер", "С говядиной", 300);
-        testProduct2.setId("test2");
-        cartItems.add(new CartItem(testProduct2, 1));
-
         adapter.notifyDataSetChanged();
         updateTotal();
         checkIfEmpty();
     }
-    // =================================================
 
     private void updateTotal() {
-        double total = 0;
-        for (CartItem item : cartItems) {
-            total += item.getProduct().getPrice() * item.getQuantity();
-        }
+        double total = cartManager.getTotalPrice();
         tvTotal.setText(String.format("💰 Итого: %.2f руб.", total));
     }
 
     private void checkIfEmpty() {
-        if (cartItems.isEmpty()) {
+        if (cartManager.getItemCount() == 0) {
             tvEmpty.setVisibility(android.view.View.VISIBLE);
             recyclerView.setVisibility(android.view.View.GONE);
             btnOrder.setEnabled(false);
             btnPreorder.setEnabled(false);
+            tvEmpty.setText("🛒 Корзина пуста");
         } else {
             tvEmpty.setVisibility(android.view.View.GONE);
             recyclerView.setVisibility(android.view.View.VISIBLE);
@@ -124,30 +102,48 @@ public class CartActivity extends AppCompatActivity {
     }
 
     private void createOrder(boolean isPreorder) {
+        // Проверка авторизации
+        if (firebaseHelper.getAuth().getCurrentUser() == null) {
+            Toast.makeText(this, "❌ Ошибка: пользователь не авторизован", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String userId = sessionManager.getUserId();
         String userName = sessionManager.getUserName();
         String userEmail = sessionManager.getUserEmail();
 
-        if (userId == null) {
+        if (userId == null || userName == null) {
             Toast.makeText(this, "❌ Ошибка: пользователь не найден", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (cartManager.getItemCount() == 0) {
+            Toast.makeText(this, "❌ Корзина пуста", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // Создаем заказ
         Order order = new Order(userId, userName, userEmail);
 
-        // Добавляем товары
+        // Добавляем товары из корзины
         HashMap<String, Integer> itemsMap = new HashMap<>();
-        for (CartItem cartItem : cartItems) {
-            itemsMap.put(cartItem.getProduct().getId(), cartItem.getQuantity());
+        for (int i = 0; i < cartManager.getCartItems().size(); i++) {
+            String productId = cartManager.getCartItems().get(i).getProduct().getId();
+            int quantity = cartManager.getCartItems().get(i).getQuantity();
+            itemsMap.put(productId, quantity);
         }
         order.setItems(itemsMap);
-        order.setTotalPrice(calculateTotal());
+
+        // Устанавливаем сумму
+        double total = cartManager.getTotalPrice();
+        order.setTotalPrice(total);
+
         order.setPreorder(isPreorder);
+        order.setStatus("pending");
+        order.setOrderTime(System.currentTimeMillis());
 
         if (isPreorder) {
-            // Время предзаказа
-            order.setDesiredTime(System.currentTimeMillis() + 3600000); // +1 час
+            order.setDesiredTime(System.currentTimeMillis() + 3600000);
         }
 
         // Сохраняем в Firebase
@@ -156,25 +152,24 @@ public class CartActivity extends AppCompatActivity {
 
         ordersRef.child(orderId).setValue(order)
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "✅ Заказ создан!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "✅ Заказ #" + orderId.substring(0, 6) + " создан!", Toast.LENGTH_SHORT).show();
+
                     // Очищаем корзину
-                    cartItems.clear();
+                    cartManager.clearCart();
                     adapter.notifyDataSetChanged();
                     updateTotal();
                     checkIfEmpty();
+
                     finish();
                 })
                 .addOnFailureListener(e -> {
-                    Toast.makeText(this, "❌ Ошибка: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    String error = e.getMessage();
+                    if (error != null && error.contains("Permission denied")) {
+                        Toast.makeText(this, "❌ Ошибка доступа к БД. Проверьте правила Firebase!", Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(this, "❌ Ошибка: " + error, Toast.LENGTH_SHORT).show();
+                    }
                 });
-    }
-
-    private double calculateTotal() {
-        double total = 0;
-        for (CartItem item : cartItems) {
-            total += item.getProduct().getPrice() * item.getQuantity();
-        }
-        return total;
     }
 
     private void showPreorderDialog() {
@@ -188,7 +183,6 @@ public class CartActivity extends AppCompatActivity {
         android.widget.EditText etDate = dialogView.findViewById(R.id.etDate);
         android.widget.EditText etTime = dialogView.findViewById(R.id.etTime);
 
-        // Устанавливаем текущую дату и время +1 час
         SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
         SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
@@ -218,5 +212,11 @@ public class CartActivity extends AppCompatActivity {
 
         builder.setNegativeButton("❌ Отмена", null);
         builder.show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadCartItems();
     }
 }

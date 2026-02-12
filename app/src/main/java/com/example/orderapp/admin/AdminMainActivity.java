@@ -2,15 +2,13 @@ package com.example.orderapp.admin;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import com.example.orderapp.R;
-import com.example.orderapp.auth.LoginActivity;
-import com.example.orderapp.fragment.CafeFragment;
-import com.example.orderapp.fragment.MenuFragment;
 import com.example.orderapp.fragment.OrderFragment;
+import com.example.orderapp.fragment.MenuFragment;
+import com.example.orderapp.auth.LoginActivity;
 import com.example.orderapp.utils.FirebaseHelper;
 import com.example.orderapp.utils.SessionManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -49,11 +47,8 @@ public class AdminMainActivity extends AppCompatActivity {
             } else if (itemId == R.id.nav_menu) {
                 loadFragment(new MenuFragment());
                 return true;
-            } else if (itemId == R.id.nav_cafe) {
-                loadFragment(new CafeFragment());
-                return true;
-            } else if (itemId == R.id.nav_profile) {
-                logout();
+            } else if (itemId == R.id.nav_logout) {
+                logout(); // Выход из аккаунта
                 return true;
             }
 
@@ -64,14 +59,26 @@ public class AdminMainActivity extends AppCompatActivity {
     private void loadFragment(Fragment fragment) {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         transaction.replace(R.id.fragment_container, fragment);
-        transaction.addToBackStack(null);
         transaction.commit();
     }
 
     private void logout() {
-        sessionManager.logout();
-        firebaseHelper.getAuth().signOut();
-        startActivity(new Intent(this, LoginActivity.class));
-        finish();
+        // Диалог подтверждения выхода
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("🚪 Выход из аккаунта")
+                .setMessage("Вы уверены, что хотите выйти?")
+                .setPositiveButton("Да", (dialog, which) -> {
+                    // Очищаем сессию
+                    sessionManager.logout();
+                    // Выходим из Firebase
+                    firebaseHelper.getAuth().signOut();
+                    // Переходим на экран входа
+                    Intent intent = new Intent(this, LoginActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                })
+                .setNegativeButton("Нет", null)
+                .show();
     }
 }

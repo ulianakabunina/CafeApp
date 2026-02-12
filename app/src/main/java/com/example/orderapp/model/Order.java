@@ -1,6 +1,5 @@
 package com.example.orderapp.model;
 
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -9,11 +8,11 @@ public class Order {
     private String userId;
     private String userName;
     private String userEmail;
-    private Map<String, Integer> items; // productId -> quantity
+    private Map<String, Integer> items;
     private double totalPrice;
-    private String status; // "pending", "accepted", "preparing", "ready", "completed", "cancelled"
-    private Date orderTime;
-    private Date desiredTime; // для предзаказа
+    private String status;
+    private Object orderTime;     // ИЗМЕНЕНО: было Long, стало Object
+    private Object desiredTime;   // ИЗМЕНЕНО: было Long, стало Object
     private boolean isPreorder;
     private String notes;
     private String cafeId;
@@ -22,8 +21,9 @@ public class Order {
     public Order() {
         this.items = new HashMap<>();
         this.status = "pending";
-        this.orderTime = new Date();
+        this.orderTime = System.currentTimeMillis();
         this.isPreorder = false;
+        this.totalPrice = 0.0;
     }
 
     public Order(String userId, String userName, String userEmail) {
@@ -34,137 +34,81 @@ public class Order {
     }
 
     // Геттеры и сеттеры
-    public String getId() {
-        return id;
-    }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
-    public void setId(String id) {
-        this.id = id;
-    }
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
 
-    public String getUserId() {
-        return userId;
-    }
+    public String getUserName() { return userName; }
+    public void setUserName(String userName) { this.userName = userName; }
 
-    public void setUserId(String userId) {
-        this.userId = userId;
-    }
+    public String getUserEmail() { return userEmail; }
+    public void setUserEmail(String userEmail) { this.userEmail = userEmail; }
 
-    public String getUserName() {
-        return userName;
-    }
+    public Map<String, Integer> getItems() { return items; }
+    public void setItems(Map<String, Integer> items) { this.items = items; }
 
-    public void setUserName(String userName) {
-        this.userName = userName;
-    }
+    public double getTotalPrice() { return totalPrice; }
+    public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
 
-    public String getUserEmail() {
-        return userEmail;
-    }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
-    public void setUserEmail(String userEmail) {
-        this.userEmail = userEmail;
-    }
+    public Object getOrderTime() { return orderTime; }
+    public void setOrderTime(Object orderTime) { this.orderTime = orderTime; }
 
-    public Map<String, Integer> getItems() {
-        return items;
-    }
-
-    public void setItems(Map<String, Integer> items) {
-        this.items = items;
-        calculateTotal();
-    }
-
-    public void addItem(String productId, int quantity) {
-        if (this.items == null) {
-            this.items = new HashMap<>();
-        }
-        this.items.put(productId, quantity);
-        calculateTotal();
-    }
-
-    public double getTotalPrice() {
-        return totalPrice;
-    }
-
-    public void setTotalPrice(double totalPrice) {
-        this.totalPrice = totalPrice;
-    }
-
-    private void calculateTotal() {
-        // Этот метод должен вызываться после получения данных о продуктах
-        // Здесь просто сбрасываем на 0, реальный расчет будет в другом месте
-        this.totalPrice = 0;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public Date getOrderTime() {
-        return orderTime;
-    }
-
-    public void setOrderTime(Date orderTime) {
-        this.orderTime = orderTime;
-    }
-
-    public Date getDesiredTime() {
-        return desiredTime;
-    }
-
-    public void setDesiredTime(long desiredTime) {
-        this.desiredTime = new Date(desiredTime);
+    public Object getDesiredTime() { return desiredTime; }
+    public void setDesiredTime(Object desiredTime) {
+        this.desiredTime = desiredTime;
         this.isPreorder = true;
     }
 
-    public boolean isPreorder() {
-        return isPreorder;
+    public boolean isPreorder() { return isPreorder; }
+    public void setPreorder(boolean preorder) { isPreorder = preorder; }
+
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
+
+    public String getCafeId() { return cafeId; }
+    public void setCafeId(String cafeId) { this.cafeId = cafeId; }
+
+    public String getCafeName() { return cafeName; }
+    public void setCafeName(String cafeName) { this.cafeName = cafeName; }
+
+    // Вспомогательные методы для работы с датой
+    public long getOrderTimeMillis() {
+        if (orderTime instanceof Long) {
+            return (Long) orderTime;
+        } else if (orderTime instanceof Double) {
+            return ((Double) orderTime).longValue();
+        } else {
+            return System.currentTimeMillis();
+        }
     }
 
-    public void setPreorder(boolean preorder) {
-        isPreorder = preorder;
+    public long getDesiredTimeMillis() {
+        if (desiredTime instanceof Long) {
+            return (Long) desiredTime;
+        } else if (desiredTime instanceof Double) {
+            return ((Double) desiredTime).longValue();
+        } else {
+            return 0;
+        }
     }
 
-    public String getNotes() {
-        return notes;
-    }
-
-    public void setNotes(String notes) {
-        this.notes = notes;
-    }
-
-    public String getCafeId() {
-        return cafeId;
-    }
-
-    public void setCafeId(String cafeId) {
-        this.cafeId = cafeId;
-    }
-
-    public String getCafeName() {
-        return cafeName;
-    }
-
-    public void setCafeName(String cafeName) {
-        this.cafeName = cafeName;
-    }
-
-    // Вспомогательные методы
     public String getFormattedOrderTime() {
-        if (orderTime == null) return "";
-        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm");
-        return sdf.format(orderTime);
+        return formatTime(getOrderTimeMillis());
     }
 
     public String getFormattedDesiredTime() {
-        if (desiredTime == null) return "";
+        if (getDesiredTimeMillis() == 0) return "";
+        return formatTime(getDesiredTimeMillis());
+    }
+
+    private String formatTime(long millis) {
         java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm");
-        return sdf.format(desiredTime);
+        return sdf.format(new java.util.Date(millis));
     }
 
     public String getStatusWithEmoji() {
