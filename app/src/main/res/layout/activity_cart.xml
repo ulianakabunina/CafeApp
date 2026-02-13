@@ -44,6 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:text="🚀 Оформить заказ"
+            android:backgroundTint="#563B0F"
             android:textSize="18sp"
             android:layout_marginBottom="8dp"/>
 
@@ -51,6 +52,7 @@
             android:id="@+id/btnPreorder"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:backgroundTint="#563B0F"
             android:text="⏰ Предзаказ"
             android:textSize="18sp" />
     </LinearLayout>

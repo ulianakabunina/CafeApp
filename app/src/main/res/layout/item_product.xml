@@ -60,10 +60,11 @@
 
         <Button
             android:id="@+id/btnAddToCart"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="67dp"
+            android:layout_height="62dp"
+            android:backgroundTint="#563B0F"
             android:text="+"
-            android:textSize="24sp"
-            android:textColor="@color/white"/>
+            android:textColor="@color/white"
+            android:textSize="24sp" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

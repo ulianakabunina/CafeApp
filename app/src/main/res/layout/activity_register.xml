@@ -83,6 +83,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:text="✅ Зарегистрироваться"
+        android:backgroundTint="#563B0F"
         android:textSize="18sp"
         android:textStyle="bold"
         android:layout_marginBottom="16dp"/>
